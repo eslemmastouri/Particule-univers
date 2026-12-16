@@ -1,0 +1,91 @@
+@startuml q4_cas_utilisation
+' Question 4 - Diagramme des cas d'utilisation (vue globale)
+' Projet : Simulation de particules (Ali Boughazi, Islem Mastouri)
+title Simulation de particules - Diagramme des cas d'utilisation
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #F5F8FF
+  BorderColor #3A5A99
+}
+
+actor "Utilisateur\n(physicien numéricien)" as U
+actor "Développeur" as D
+actor "Paraview / VisIt" as PV <<système>>
+actor "gnuplot" as GP <<système>>
+
+rectangle "Bibliothèque « simulation » et programmes de démonstration" {
+
+  usecase "Configurer un univers\n(dimension, longueurs,\nrCut, ε, σ)" as UC_Conf
+  usecase "Créer les particules\n(masse, position,\nvitesse, catégorie)" as UC_Part
+  usecase "Définir les conditions\naux limites d'un axe" as UC_CL
+  usecase "Définir l'intensité\nde la gravité" as UC_Grav
+
+  usecase "Faire évoluer\nla simulation\n(N pas de temps dt)" as UC_Evol
+  usecase "Calculer les forces\n(Lennard-Jones + parois\n+ gravité)" as UC_Forces
+  usecase "Intégrer un pas\n(Störmer-Verlet)" as UC_Verlet
+  usecase "Appliquer les conditions\naux limites" as UC_AppCL
+  usecase "Mettre à jour la grille\nde cellules" as UC_Cell
+
+  usecase "Contrôler l'énergie\ncinétique" as UC_Ec
+  usecase "Ajouter des particules\nen cours de simulation" as UC_Ajout
+
+  usecase "Sauvegarder l'état\nau format VTK (.vtu)" as UC_VTK
+  usecase "Visualiser les résultats" as UC_Visu
+  usecase "Afficher l'état\ndans la console" as UC_Aff
+
+  usecase "Tracer le potentiel\nde Lennard-Jones" as UC_LJ
+  usecase "Comparer réflexion dure\net réflexion potentielle (CSV)" as UC_Cmp
+  usecase "Mesurer le temps\nd'insertion des particules" as UC_Bench
+
+  usecase "Exécuter les tests\nunitaires (gtest / ctest)" as UC_Tests
+}
+
+' --- Acteur principal : l'utilisateur
+U --> UC_Conf
+U --> UC_CL
+U --> UC_Grav
+U --> UC_Evol
+U --> UC_Ajout
+U --> UC_VTK
+U --> UC_Aff
+U --> UC_Visu
+U --> UC_LJ
+U --> UC_Cmp
+U --> UC_Bench
+
+' --- Développeur
+D --> UC_Tests
+
+' --- Acteurs secondaires (systèmes externes)
+UC_Visu --> PV
+UC_LJ --> GP
+
+' --- Relations entre cas d'utilisation
+UC_Conf ..> UC_Part : <<include>>
+UC_Conf ..> UC_Cell : <<include>>
+UC_Conf ..> UC_Forces : <<include>>
+UC_CL ..> UC_Conf : <<extend>>
+UC_Grav ..> UC_Conf : <<extend>>
+
+UC_Evol ..> UC_Verlet : <<include>>
+UC_Verlet ..> UC_AppCL : <<include>>
+UC_Verlet ..> UC_Cell : <<include>>
+UC_Verlet ..> UC_Forces : <<include>>
+UC_Ec ..> UC_Evol : <<extend>>\n[tous les k pas]
+UC_Ajout ..> UC_Cell : <<include>>
+UC_Ajout ..> UC_Forces : <<include>>
+
+UC_Visu ..> UC_VTK : <<include>>
+UC_Cmp ..> UC_Evol : <<include>>
+
+note bottom of UC_Tests
+  Couvre Vector3D, Particule, Cellule,
+  Univers, forces, Verlet et
+  conditions aux limites
+  (51 tests, exécutable tests_particules).
+end note
+
+@enduml

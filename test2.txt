@@ -1,0 +1,30 @@
+Nombre de particules : 1
+Temps d'insertion : 1 microsecondes
+
+Nombre de particules : 8
+Temps d'insertion : 1 microsecondes
+
+Nombre de particules : 64
+Temps d'insertion : 8 microsecondes
+
+Nombre de particules : 512
+Temps d'insertion : 62 microsecondes
+
+Nombre de particules : 4096
+Temps d'insertion : 502 microsecondes
+
+Nombre de particules : 32768
+Temps d'insertion : 4047 microsecondes
+
+Nombre de particules : 262144
+Temps d'insertion : 33363 microsecondes
+
+Nombre de particules : 2097152
+Temps d'insertion : 271899 microsecondes
+
+Nombre de particules : 16777216
+Temps d'insertion : 2120922 microsecondes
+
+Nombre de particules : 134217728
+Temps d'insertion : 16994818 microsecondes
+

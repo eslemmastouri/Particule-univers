@@ -1,0 +1,69 @@
+@startuml q6_transitions_univers
+' Question 6 (complément) - Diagramme de transitions d'états d'un Univers
+title Diagramme de transitions - États d'un univers de simulation
+
+skinparam state {
+  BackgroundColor #F5F8FF
+  BorderColor #3A5A99
+}
+skinparam nodesep 80
+skinparam ranksep 70
+skinparam ArrowFontSize 11
+
+state "Construction" as Construction {
+  state "Validation des paramètres" as Valid
+  state "Grille initialisée" as Grille
+  Grille : cellules et voisinages créés
+  state "Particules affectées" as Affect
+  [*] --> Valid
+  Valid --> Grille : [paramètres valides]\n/ initialiserCellules()
+  Grille --> Affect : / mettreAJourCellules()
+}
+
+state "Prêt (forces à jour)" as Pret
+Pret : forces F(x) cohérentes avec les positions
+Pret : ..
+Pret : <b>Transitions internes :</b>
+Pret : setConditionsLimites(axe, inf, sup) / forcesInteraction()
+Pret : setGravite(G) / forcesInteraction()
+Pret : setParticules(p) / mettreAJourCellules(), forcesInteraction()
+Pret : sauvegarderVTK(nom) / écrire le fichier .vtu
+Pret : imposerEnergieCinetique(E) [Ec > 0] / v ← β·v
+
+state "Pas de temps en cours" as PasDeTemps {
+  state "Positions avancées" as S1
+  state "Bords traités" as S2
+  state "Cellules à jour" as S3
+  state "Forces recalculées" as S4
+  [*] --> S1
+  S1 --> S2 : appliquerConditionsLimites()
+  S2 --> S3 : mettreAJourCellules()
+  S3 --> S4 : forcesInteraction()
+}
+
+state "Erreur" as Erreur #FFE5E5
+Erreur : exception levée,
+Erreur : simulation interrompue
+
+' ---------- Transitions ----------
+[*] -down-> Construction : Univers(dim, particules,\nlongueurs, rCut, ε, σ)
+
+Affect -down-> Pret : / forcesInteraction()\n(conditions par défaut :\nRéflexion)
+
+Pret -right-> PasDeTemps : evoluer(dt)\n[dt > 0]
+S4 -up-> Pret : / mise à jour\ndes vitesses
+
+Valid -right-> Erreur : [paramètre invalide]\n/ invalid_argument
+Pret -down-> Erreur : [argument invalide\nou fichier inaccessible]\n/ exception
+PasDeTemps -down-> Erreur : [particules confondues\nou force divergente]\n/ exception
+
+Pret -left-> [*] : fin de main
+Erreur -down-> [*]
+
+note left of Erreur
+  Arguments invalides :
+  dt <= 0, axe invalide,
+  Ec <= 0 avant normalisation.
+end note
+
+@enduml

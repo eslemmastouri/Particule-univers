@@ -1,0 +1,108 @@
+@startuml q5_sequence_bassine
+' Question 5 - Diagramme de séquence : scénario « bassine + goutte » (demo/bassine.cxx)
+title Diagramme de séquence - Simulation de la bassine et de la goutte
+
+autonumber
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 220
+
+actor "Utilisateur" as U
+participant "main\n(bassine.cxx)" as M
+participant "univers : Univers" as Un
+participant "cellules[k] : Cellule" as C
+participant "particules[i] : Particule" as P
+participant "fichier : ofstream" as F
+actor "Paraview" as PV
+
+U -> M : lancer ./demo/bassine
+
+== Phase 1 : construction et configuration ==
+M -> M : creerBassine(N2, L1, σ, m)
+loop N2 particules
+  M -> P : <<create>> Particule(m, id, 0, position, 0, 0)
+end
+M -> Un ** : Univers(2, particules, {L1, L2}, rCut, ε, σ)
+activate Un
+Un -> Un : vérifier dimension, longueurs, rCut, ε, σ
+Un -> Un : initialiserCellules()
+loop pour chaque cellule de la grille
+  Un -> C : <<create>> Cellule()
+  Un -> C : ajouterVoisine(indice) (×3^d max)
+end
+Un -> Un : mettreAJourCellules()
+loop pour chaque particule
+  Un -> P : getPosition()
+  Un -> Un : indiceCellule(position)
+  Un -> C : ajouterParticule(i)
+end
+Un -> Un : forcesInteraction()
+Un --> M
+deactivate Un
+
+M -> Un : setConditionsLimites(0, ReflexionPotentielle, ReflexionPotentielle)
+activate Un
+Un -> Un : forcesInteraction()
+deactivate Un
+M -> Un : setConditionsLimites(1, ReflexionPotentielle, ReflexionPotentielle)
+M -> Un : setGravite(-12)
+activate Un
+Un -> Un : forcesInteraction()
+deactivate Un
+
+M -> Un : sauvegarderVTK("bassine_000000.vtu")
+activate Un
+Un -> F ** : ouvrir
+loop pour chaque particule
+  Un -> P : getPosition(), getSpeed(), getMasse(), getId(), getCategory()
+  Un -> F : écrire les DataArray
+end
+Un -> F : close()
+deactivate Un
+
+== Phase 1 : mise à l'équilibre de la bassine (t ∈ [0, t1]) ==
+loop pas = 1 .. t1/dt
+  M -> Un : evoluer(dt)
+  activate Un
+  ref over Un, C, P : Pas de temps de Störmer-Verlet\n(voir q5_sequence_pas_de_temps)
+  Un --> M
+  deactivate Un
+  opt pas % 1000 == 0
+    M -> Un : energieCinetique()
+    Un --> M : Ec
+    M -> Un : imposerEnergieCinetique(Ec_cible)
+    activate Un
+    loop pour chaque particule
+      Un -> P : setSpeed(β · getSpeed())
+    end
+    deactivate Un
+    M -> Un : sauvegarderVTK(nomVTK(pas))
+    M -> U : afficher itération, t, Ec
+  end
+end
+
+== Phase 2 : ajout de la goutte ==
+M -> Un : getParticules()
+Un --> M : copie du vecteur
+M -> M : creerGoutte(N1, N2, L1/2, 135, σ, m)
+M -> Un : setParticules(bassine + goutte)
+activate Un
+Un -> Un : mettreAJourCellules()
+Un -> C : viderParticules() (cellules occupées)
+Un -> C : ajouterParticule(i)
+Un -> Un : forcesInteraction()
+deactivate Un
+
+== Phase 3 : collision (t ∈ [t1, t3]) ==
+loop pas = 1 .. (t3 - t1)/dt
+  M -> Un : evoluer(dt)
+  opt pas % 200 == 0 ou dernier pas
+    M -> Un : sauvegarderVTK(nomVTKCollision(pas))
+    M -> U : afficher t, Ec
+  end
+end
+
+M --> U : « Simulation terminée »
+U -> PV : ouvrir la suite collision_*.vtu
+PV --> U : animation des particules
+
+@enduml

@@ -1,0 +1,18 @@
+PROJECT_NAME           = "Simulation de particules"
+OUTPUT_LANGUAGE        = French
+INPUT_ENCODING         = UTF-8
+
+INPUT                  = include src README.md
+FILE_PATTERNS          = *.hxx *.cxx *.md
+RECURSIVE              = YES
+USE_MDFILE_AS_MAINPAGE  = README.md
+
+EXTRACT_ALL            = YES
+SOURCE_BROWSER         = YES
+
+OUTPUT_DIRECTORY       = docu
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_LATEX         = NO
+
+HAVE_DOT               = NO

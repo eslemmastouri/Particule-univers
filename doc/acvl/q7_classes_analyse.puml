@@ -1,0 +1,170 @@
+@startuml q7_classes_analyse
+' Question 7 - Diagramme de classes d'analyse
+' Classes stéréotypées selon le modèle Entité / Contrôle / Interface (boundary).
+' Les classes de contrôle correspondent à des responsabilités qui, dans le code,
+' sont regroupées dans les méthodes de Univers.
+title Diagramme de classes d'analyse - Simulation de particules
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<entité>> #F5F8FF
+  BorderColor<<entité>> #3A5A99
+  BackgroundColor<<contrôle>> #FFF7E6
+  BorderColor<<contrôle>> #B07A00
+  BackgroundColor<<interface>> #EEF9EE
+  BorderColor<<interface>> #2E7D32
+}
+hide <<entité>> circle
+hide <<contrôle>> circle
+hide <<interface>> circle
+
+package "Entités" {
+  class Vecteur3D <<entité>> {
+    x : réel
+    y : réel
+    z : réel
+    --
+    + (vecteur) : somme, différence
+    + (réel × vecteur) : produit
+    norme() : réel
+  }
+
+  class Particule <<entité>> {
+    identifiant : entier
+    catégorie : entier
+    masse : réel {> 0}
+  }
+
+  class Univers <<entité>> {
+    dimension : entier {1, 2 ou 3}
+    longueurs : réel [1..3] {> 0}
+    intensitéGravité : réel
+    --
+    nombreParticules() : entier
+    énergieCinétique() : réel
+  }
+
+  class "Potentiel de\nLennard-Jones" as LJ <<entité>> {
+    ε : réel {> 0}
+    σ : réel {> 0}
+    rCut : réel {> 0}
+    --
+    force(r_ij) : Vecteur3D
+  }
+
+  class Cellule <<entité>> {
+    indice : entier
+  }
+
+  enum ConditionLimite {
+    Réflexion
+    Absorption
+    Périodique
+    RéflexionPotentielle
+  }
+
+  class "Bord" as Bord <<entité>> {
+    axe : entier
+    côté : {inférieur, supérieur}
+  }
+}
+
+package "Contrôles" {
+  class "Intégrateur\nStörmer-Verlet" as Verlet <<contrôle>> {
+    dt : réel {> 0}
+    --
+    évoluer(dt)
+    avancerPositions()
+    mettreÀJourVitesses()
+  }
+
+  class "Calculateur\nde forces" as CalcF <<contrôle>> {
+    calculerInteractions()
+    ajouterForcesParois()
+    ajouterGravité()
+  }
+
+  class "Gestionnaire\nde cellules" as GestC <<contrôle>> {
+    initialiserGrille()
+    mettreÀJourCellules()
+    indiceCellule(position) : entier
+  }
+
+  class "Gestionnaire\ndes bords" as GestB <<contrôle>> {
+    appliquerConditions(p) : booléen
+  }
+
+  class "Thermostat" as Thermo <<contrôle>> {
+    énergieCible : réel
+    --
+    imposerÉnergieCinétique(E)
+  }
+}
+
+package "Interfaces" {
+  class "Programme de\nsimulation (demo)" as Demo <<interface>> {
+    paramètres physiques
+    fréquences de sauvegarde
+    --
+    lancer()
+  }
+
+  class "Export VTK" as VTK <<interface>> {
+    nomFichier : chaîne
+    --
+    sauvegarder(univers)
+  }
+
+  class "Affichage console" as Console <<interface>> {
+    afficherÉtat(univers)
+  }
+}
+
+' ---------------- Associations entre entités ----------------
+Univers "1" *-- "0..*" Particule : contient >
+Univers "1" *-- "1..*" Cellule : grille >
+Univers "1" *-- "2..6" Bord : délimité par >
+Univers "1" --> "1" LJ : utilise >
+Bord "*" --> "1" ConditionLimite : condition >
+
+Particule "1" *-- "1" Vecteur3D : position
+Particule "1" *-- "1" Vecteur3D : vitesse
+Particule "1" *-- "1" Vecteur3D : force
+
+Cellule "0..*" o-- "0..*" Particule : regroupe >
+Cellule "1" -- "1..3^d" Cellule : voisines >
+
+' ---------------- Contrôles ----------------
+Verlet "1" --> "1" Univers : fait évoluer >
+Verlet ..> CalcF : <<utilise>>
+Verlet ..> GestB : <<utilise>>
+Verlet ..> GestC : <<utilise>>
+CalcF ..> LJ : <<utilise>>
+CalcF ..> Cellule : parcourt cellules\net voisines
+CalcF ..> Bord : forces de paroi
+GestB ..> Bord
+GestC --> Cellule
+Thermo --> Univers : ajuste vitesses >
+
+' ---------------- Interfaces ----------------
+Demo --> Univers : crée et configure >
+Demo --> Verlet : déclenche >
+Demo --> Thermo : déclenche >
+Demo --> VTK : demande >
+VTK ..> Particule : lit position, vitesse,\nmasse, id, catégorie
+Console ..> Univers : lit
+
+note bottom of Cellule
+  Côté de cellule >= rCut :
+  nombre par axe = max(1, ⌊L / rCut⌋).
+  Une particule appartient à exactement
+  une cellule à chaque instant.
+end note
+
+note right of Particule
+  Invariant : position dans le domaine
+  [0, L_d] sur chaque axe d < dimension,
+  après application des conditions aux limites.
+end note
+
+@enduml

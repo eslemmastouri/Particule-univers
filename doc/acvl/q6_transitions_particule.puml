@@ -1,0 +1,65 @@
+@startuml q6_transitions_particule
+' Question 6 - Diagramme de transitions d'états d'une Particule au sein d'un Univers
+title Diagramme de transitions - Cycle de vie d'une particule dans l'univers
+
+skinparam state {
+  BackgroundColor #F5F8FF
+  BorderColor #3A5A99
+}
+
+state "Créée" as Creee
+Creee : hors de tout univers
+
+state "Rejetée" as Rejetee #FFE5E5
+Rejetee : exception levée
+
+state "Absorbée" as Absorbee
+Absorbee : retirée de particules
+
+[*] --> Creee : Particule(masse, id, catégorie,\nposition, vitesse, force)
+[*] --> Rejetee : [masse <= 0 ou donnée non finie]\n/ lever invalid_argument
+Rejetee --> [*]
+
+Creee --> DansDomaine : Univers(...) ou setParticules(...)\n/ indiceCellule(), ajouterParticule(i),\nforcesInteraction()
+Creee --> Rejetee : [position hors domaine]\n/ lever out_of_range
+
+state "Dans le domaine" as DansDomaine {
+  state "Au repos entre deux pas" as Repos
+  Repos : affectée à une cellule
+  Repos : force F connue
+
+  state "Position avancée" as Avancee
+  Avancee : x ← x + dt·(v + dt/(2m)·F)
+
+  state "Contrôle des bords" as Controle
+  state choixBord <<choice>>
+
+  state "Réaffectée" as Reaffectee
+  Reaffectee : cellule recalculée,
+  Reaffectee : nouvelle force F'
+
+  Repos --> Avancee : evoluer(dt)
+  Avancee --> Controle : appliquerConditionsLimites()
+  Controle --> choixBord
+  choixBord --> Reaffectee : [0 <= x <= L sur chaque axe]
+  choixBord --> Controle : [hors domaine, bord en Réflexion]\n/ x ← -x ou 2L - x ; v ← -v
+  choixBord --> Reaffectee : [axe Périodique]\n/ x ← fmod(x, L)
+  Reaffectee --> Repos : / v ← v + dt/(2m)·(F + F')
+
+  Repos --> Repos : imposerEnergieCinetique(E)\n/ v ← β·v
+  Repos --> Repos : setConditionsLimites() ou setGravite()\n/ recalcul de F
+}
+
+choixBord --> Absorbee : [hors domaine, bord en Absorption]
+Absorbee --> [*] : / particules.erase(i)
+
+DansDomaine --> Rejetee : [deux particules à la même position]\n/ lever runtime_error
+
+note right of DansDomaine
+  ReflexionPotentielle : une force répulsive de paroi
+  (Lennard-Jones miroir, portée 2^(1/6)·σ) agit avant
+  que la particule n'atteigne le bord. Si elle le franchit
+  malgré tout, elle est réfléchie comme en Réflexion.
+end note
+
+@enduml
